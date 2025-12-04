@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe</title>
+
+<style>
+    body {
+        font-family: "Segoe UI", Arial;
+        text-align: center;
+        background: #121212;
+        color: #e0e0e0;
+        padding-top: 30px;
+    }
+    h1 {
+        color: #00e5ff;
+        
+    }
+
+    /* ====== # 字棋盤 ====== */
+    #board {
+        position: relative;
+        width: 360px;
+        height: 360px;
+        margin: 30px auto;
+        pointer-events: auto; /* 允許點擊，也可用 JS 控制 */
+    }
+
+    /* 井字線條 */
+    .line {
+        position: absolute;
+        background: #00bcd4;
+        border-radius: 3px;
+    }
+    .v { width: 10px; height: 360px; }
+    .v1 { left: 120px; }
+    .v2 { left: 240px; }
+    .h { height: 10px; width: 360px; }
+    .h1 { top: 120px; }
+    .h2 { top: 240px; }
+
+    /* 可點擊格子 */
+    .cell {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        cursor: pointer;
+        font-size: 70px;
+        font-weight: bold;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: #fff;
+        transition: 0.1s;
+    }
+    .cell:hover { background: rgba(255,255,255,0.05); }
+
+    .c0 { left:0; top:0; }
+    .c1 { left:120px; top:0; }
+    .c2 { left:240px; top:0; }
+    .c3 { left:0; top:120px; }
+    .c4 { left:120px; top:120px; }
+    .c5 { left:240px; top:120px; }
+    .c6 { left:0; top:240px; }
+    .c7 { left:120px; top:240px; }
+    .c8 { left:240px; top:240px; }
+
+    /* Buttons */
+    select, button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 16px;
+        border-radius: 8px;
+        border: none;
+        background: #00acc1;
+        color: black;
+        cursor: pointer;
+    }
+    select:hover, button:hover { background: #00e5ff; }
+
+    #status {
+        margin: 20px;
+        font-size: 22px;
+        color: #80e5ff;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>井字棋</h1>
+
+<select id="mode">
+    <option value="normal">普通</option>
+    <option value="hard">困難</option>
+    <option value="pvp">與好友對戰</option>
+</select>
+
+<div id="board">
+    <div class="line v v1"></div>
+    <div class="line v v2"></div>
+    <div class="line h h1"></div>
+    <div class="line h h2"></div>
+</div>
+
+<div id="status">輪到X</div>
+<button onclick="resetGame()">重新開始</button>
+
+<script>
+/* ===============================
+    遊戲狀態與設定
+================================ */
+const boardEl   = document.getElementById("board");
+const statusEl  = document.getElementById("status");
+const modeSel   = document.getElementById("mode");
+
+let board       = Array(9).fill("");
+let current     = "X";
+let gameOver    = false;
+let ai          = "O";
+let human       = "X";
+let aiThinking  = false;
+
+const wins = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+];
+
+/* ===============================
+    初始化棋格
+================================ */
+function init() {
+    for (let i = 0; i < 9; i++) {
+        const c = document.createElement("div");
+        c.className = `cell c${i}`;
+        c.onclick = () => cellClick(i);
+        boardEl.appendChild(c);
+    }
+    render();
+}
+init();
+
+/* ===============================
+    渲染
+================================ */
+function render() {
+    document.querySelectorAll(".cell").forEach((cell, i) => {
+        cell.textContent = board[i];
+    });
+}
+
+/* ===============================
+    點擊處理（依模式）
+================================ */
+function cellClick(i) {
+    if (gameOver || board[i] !== "" || aiThinking) return;
+
+    const mode = modeSel.value;
+
+    if (mode === "pvp") {
+        playerMove(i);
+        return;
+    }
+
+    // AI 模式先是玩家 X 下棋
+    board[i] = human;
+    render();
+
+    if (check(human)) return end("你贏了！");
+    if (draw()) return end("平手！");
+
+    aiTurn();
+}
+
+/* ===============================
+    玩家 vs 玩家
+================================ */
+function playerMove(i) {
+    board[i] = current;
+    render();
+
+    if (check(current)) return end(`${current} 勝利！`);
+    if (draw()) return end("平手！");
+
+    current = current === "X" ? "O" : "X";
+    statusEl.textContent = `輪到 ${current}`;
+}
+
+/* ===============================
+    AI 回合（阻擋玩家點擊）
+================================ */
+function aiTurn() {
+    aiThinking = true;
+    boardEl.style.pointerEvents = "none"; // 阻擋玩家
+
+    statusEl.textContent = "輪到O";
+
+    setTimeout(() => {
+        let move = (modeSel.value === "normal") ? randomMove() : bestMove();
+        board[move] = ai;
+
+        render();
+
+        if (check(ai)) {
+            aiThinking = false;
+            boardEl.style.pointerEvents = "auto";
+            return end("電腦勝利！");
+        }
+        if (draw()) {
+            aiThinking = false;
+            boardEl.style.pointerEvents = "auto";
+            return end("平手！");
+        }
+
+        aiThinking = false;
+        boardEl.style.pointerEvents = "auto";
+        statusEl.textContent = "輪到X";
+    }, 400);
+}
+
+/* ===============================
+    AI：普通模式（隨機）
+================================ */
+function randomMove() {
+    const empty = board.map((v, i) => v === "" ? i : -1).filter(i => i !== -1);
+    return empty[Math.floor(Math.random() * empty.length)];
+}
+
+/* ===============================
+    AI：困難模式（Minimax）
+================================ */
+function bestMove() {
+    let max = -Infinity, move = null;
+
+    for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+            board[i] = ai;
+            let score = minimax(board, 0, false);
+            board[i] = "";
+            if (score > max) {
+                max = score;
+                move = i;
+            }
+        }
+    }
+    return move;
+}
+
+function minimax(b, depth, isMax) {
+    if (check(ai)) return 10 - depth;
+    if (check(human)) return depth - 10;
+    if (draw()) return 0;
+
+    if (isMax) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (b[i] === "") {
+                b[i] = ai;
+                best = Math.max(best, minimax(b, depth+1, false));
+                b[i] = "";
+            }
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (b[i] === "") {
+                b[i] = human;
+                best = Math.min(best, minimax(b, depth+1, true));
+                b[i] = "";
+            }
+        }
+        return best;
+    }
+}
+
+/* ===============================
+    判定
+================================ */
+function check(p) {
+    return wins.some(([a,b,c]) => board[a] === p && board[b] === p && board[c] === p);
+}
+function draw() {
+    return board.every(v => v !== "");
+}
+function end(msg) {
+    gameOver = true;
+    statusEl.textContent = msg;
+}
+
+/* ===============================
+    重置
+================================ */
+function resetGame() {
+    board.fill("");
+    gameOver = false;
+    aiThinking = false;
+    current = "X";
+
+    boardEl.style.pointerEvents = "auto";
+    statusEl.textContent = "輪到X";
+    render();
+}
+
+</script>
+</body>
+</html>
