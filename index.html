@@ -1,308 +1,419 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<title>Tic Tac Toe</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>井字棋 (Tic Tac Toe)</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --primary-color: #00e5ff;
+            --line-color: #00bcd4;
+            --btn-bg: #00acc1;
+            --btn-hover: #00e5ff;
+            --cell-bg: #1e1e1e;
+            --cell-hover: #2a2a2a;
+            --status-color: #80e5ff;
+            --gap-size: 8px;
+        }
 
-<style>
-    body {
-        font-family: "Segoe UI", Arial;
-        text-align: center;
-        background: #121212;
-        color: #e0e0e0;
-        padding-top: 30px;
-    }
-    h1 {
-        color: #00e5ff;
-        
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    /* ====== # 字棋盤 ====== */
-    #board {
-        position: relative;
-        width: 360px;
-        height: 360px;
-        margin: 30px auto;
-        pointer-events: auto; /* 允許點擊，也可用 JS 控制 */
-    }
+        body {
+            font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+            text-align: center;
+            background: var(--bg-color);
+            color: var(--text-color);
+            padding: 30px 15px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-    /* 井字線條 */
-    .line {
-        position: absolute;
-        background: #00bcd4;
-        border-radius: 3px;
-    }
-    .v { width: 10px; height: 360px; }
-    .v1 { left: 120px; }
-    .v2 { left: 240px; }
-    .h { height: 10px; width: 360px; }
-    .h1 { top: 120px; }
-    .h2 { top: 240px; }
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+        }
 
-    /* 可點擊格子 */
-    .cell {
-        position: absolute;
-        width: 120px;
-        height: 120px;
-        cursor: pointer;
-        font-size: 70px;
-        font-weight: bold;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        color: #fff;
-        transition: 0.1s;
-    }
-    .cell:hover { background: rgba(255,255,255,0.05); }
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
 
-    .c0 { left:0; top:0; }
-    .c1 { left:120px; top:0; }
-    .c2 { left:240px; top:0; }
-    .c3 { left:0; top:120px; }
-    .c4 { left:120px; top:120px; }
-    .c5 { left:240px; top:120px; }
-    .c6 { left:0; top:240px; }
-    .c7 { left:120px; top:240px; }
-    .c8 { left:240px; top:240px; }
+        label {
+            font-size: 16px;
+            color: var(--text-color);
+        }
 
-    /* Buttons */
-    select, button {
-        margin: 10px;
-        padding: 10px 20px;
-        font-size: 16px;
-        border-radius: 8px;
-        border: none;
-        background: #00acc1;
-        color: black;
-        cursor: pointer;
-    }
-    select:hover, button:hover { background: #00e5ff; }
+        select, button {
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: none;
+            background: var(--btn-bg);
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
 
-    #status {
-        margin: 20px;
-        font-size: 22px;
-        color: #80e5ff;
-    }
-</style>
+        select:hover, button:hover {
+            background: var(--btn-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* 3x3 CSS Grid 井字棋盤 */
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: var(--gap-size);
+            background: var(--line-color);
+            padding: var(--gap-size);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            aspect-ratio: 1;
+            margin: 20px auto;
+            box-shadow: 0 8px 24px rgba(0, 229, 255, 0.2);
+        }
+
+        #board[aria-busy="true"] {
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        /* 可點擊格子按鈕 */
+        .cell {
+            background: var(--cell-bg);
+            border: none;
+            border-radius: 6px;
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: var(--cell-hover);
+        }
+
+        .cell:focus-visible {
+            outline: 3px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        .cell.x {
+            color: #00e5ff;
+        }
+
+        .cell.o {
+            color: #ff5252;
+        }
+
+        .cell:disabled {
+            cursor: default;
+        }
+
+        #status {
+            margin: 15px 0;
+            font-size: 1.4rem;
+            font-weight: 500;
+            color: var(--status-color);
+            min-height: 2rem;
+        }
+    </style>
 </head>
-
 <body>
 
-<h1>井字棋</h1>
+    <h1>井字棋</h1>
 
-<select id="mode">
-    <option value="normal">普通</option>
-    <option value="hard">困難</option>
-    <option value="pvp">與好友對戰</option>
-</select>
+    <div class="controls">
+        <label for="mode">對戰模式：</label>
+        <select id="mode" aria-label="選擇對戰模式">
+            <option value="normal">普通 AI</option>
+            <option value="hard">困難 AI (無敵)</option>
+            <option value="pvp">雙人對戰 (PvP)</option>
+        </select>
+        <button id="reset-btn" type="button">重新開始</button>
+    </div>
 
-<div id="board">
-    <div class="line v v1"></div>
-    <div class="line v v2"></div>
-    <div class="line h h1"></div>
-    <div class="line h h2"></div>
-</div>
+    <div id="board" role="grid" aria-label="井字棋盤" aria-busy="false"></div>
 
-<div id="status">輪到X</div>
-<button onclick="resetGame()">重新開始</button>
+    <div id="status" aria-live="polite">輪到 X</div>
 
-<script>
-/* ===============================
-    遊戲狀態與設定
-================================ */
-const boardEl   = document.getElementById("board");
-const statusEl  = document.getElementById("status");
-const modeSel   = document.getElementById("mode");
+    <script>
+        /* ===============================
+           常數定義 (Constants)
+        =============================== */
+        const PLAYER = {
+            X: "X",
+            O: "O"
+        };
 
-let board       = Array(9).fill("");
-let current     = "X";
-let gameOver    = false;
-let ai          = "O";
-let human       = "X";
-let aiThinking  = false;
+        const MODE = {
+            NORMAL: "normal",
+            HARD: "hard",
+            PVP: "pvp"
+        };
 
-const wins = [
-    [0,1,2], [3,4,5], [6,7,8],
-    [0,3,6], [1,4,7], [2,5,8],
-    [0,4,8], [2,4,6]
-];
+        const WIN_PATTERNS = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // 橫排
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // 直排
+            [0, 4, 8], [2, 4, 6]             // 斜線
+        ];
 
-/* ===============================
-    初始化棋格
-================================ */
-function init() {
-    for (let i = 0; i < 9; i++) {
-        const c = document.createElement("div");
-        c.className = `cell c${i}`;
-        c.onclick = () => cellClick(i);
-        boardEl.appendChild(c);
-    }
-    render();
-}
-init();
+        /* ===============================
+           DOM 元素與遊戲狀態 (State)
+        =============================== */
+        const boardEl = document.getElementById("board");
+        const statusEl = document.getElementById("status");
+        const modeSel = document.getElementById("mode");
+        const resetBtn = document.getElementById("reset-btn");
 
-/* ===============================
-    渲染
-================================ */
-function render() {
-    document.querySelectorAll(".cell").forEach((cell, i) => {
-        cell.textContent = board[i];
-    });
-}
+        let boardState = Array(9).fill("");
+        let currentPlayer = PLAYER.X;
+        let isGameOver = false;
+        let aiTimerId = null;
 
-/* ===============================
-    點擊處理（依模式）
-================================ */
-function cellClick(i) {
-    if (gameOver || board[i] !== "" || aiThinking) return;
-
-    const mode = modeSel.value;
-
-    if (mode === "pvp") {
-        playerMove(i);
-        return;
-    }
-
-    // AI 模式先是玩家 X 下棋
-    board[i] = human;
-    render();
-
-    if (check(human)) return end("你贏了！");
-    if (draw()) return end("平手！");
-
-    aiTurn();
-}
-
-/* ===============================
-    玩家 vs 玩家
-================================ */
-function playerMove(i) {
-    board[i] = current;
-    render();
-
-    if (check(current)) return end(`${current} 勝利！`);
-    if (draw()) return end("平手！");
-
-    current = current === "X" ? "O" : "X";
-    statusEl.textContent = `輪到 ${current}`;
-}
-
-/* ===============================
-    AI 回合（阻擋玩家點擊）
-================================ */
-function aiTurn() {
-    aiThinking = true;
-    boardEl.style.pointerEvents = "none"; // 阻擋玩家
-
-    statusEl.textContent = "輪到O";
-
-    setTimeout(() => {
-        let move = (modeSel.value === "normal") ? randomMove() : bestMove();
-        board[move] = ai;
-
-        render();
-
-        if (check(ai)) {
-            aiThinking = false;
-            boardEl.style.pointerEvents = "auto";
-            return end("電腦勝利！");
-        }
-        if (draw()) {
-            aiThinking = false;
-            boardEl.style.pointerEvents = "auto";
-            return end("平手！");
+        /* ===============================
+           純函式判定邏輯 (Pure Functions)
+        =============================== */
+        function checkWin(board, player) {
+            return WIN_PATTERNS.some(([a, b, c]) =>
+                board[a] === player && board[b] === player && board[c] === player
+            );
         }
 
-        aiThinking = false;
-        boardEl.style.pointerEvents = "auto";
-        statusEl.textContent = "輪到X";
-    }, 400);
-}
+        function checkDraw(board) {
+            return board.every(cell => cell !== "");
+        }
 
-/* ===============================
-    AI：普通模式（隨機）
-================================ */
-function randomMove() {
-    const empty = board.map((v, i) => v === "" ? i : -1).filter(i => i !== -1);
-    return empty[Math.floor(Math.random() * empty.length)];
-}
+        function getEmptyIndices(board) {
+            return board
+                .map((val, idx) => (val === "" ? idx : -1))
+                .filter(idx => idx !== -1);
+        }
 
-/* ===============================
-    AI：困難模式（Minimax）
-================================ */
-function bestMove() {
-    let max = -Infinity, move = null;
+        /* ===============================
+           AI 演算法 (Minimax & Random)
+        =============================== */
+        function getRandomMove(board) {
+            const emptyIndices = getEmptyIndices(board);
+            if (emptyIndices.length === 0) return -1;
+            const randomIndex = Math.floor(Math.random() * emptyIndices.length);
+            return emptyIndices[randomIndex];
+        }
 
-    for (let i = 0; i < 9; i++) {
-        if (board[i] === "") {
-            board[i] = ai;
-            let score = minimax(board, 0, false);
-            board[i] = "";
-            if (score > max) {
-                max = score;
-                move = i;
+        function getBestMove(board, aiPlayer, humanPlayer) {
+            let maxScore = -Infinity;
+            let bestMoveIndex = -1;
+
+            const emptyIndices = getEmptyIndices(board);
+            for (const idx of emptyIndices) {
+                board[idx] = aiPlayer;
+                const score = minimax(board, 0, false, aiPlayer, humanPlayer);
+                board[idx] = "";
+
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestMoveIndex = idx;
+                }
+            }
+            return bestMoveIndex;
+        }
+
+        function minimax(board, depth, isMaximizing, aiPlayer, humanPlayer) {
+            if (checkWin(board, aiPlayer)) return 10 - depth;
+            if (checkWin(board, humanPlayer)) return depth - 10;
+            if (checkDraw(board)) return 0;
+
+            const emptyIndices = getEmptyIndices(board);
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (const idx of emptyIndices) {
+                    board[idx] = aiPlayer;
+                    bestScore = Math.max(bestScore, minimax(board, depth + 1, false, aiPlayer, humanPlayer));
+                    board[idx] = "";
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (const idx of emptyIndices) {
+                    board[idx] = humanPlayer;
+                    bestScore = Math.min(bestScore, minimax(board, depth + 1, true, aiPlayer, humanPlayer));
+                    board[idx] = "";
+                }
+                return bestScore;
             }
         }
-    }
-    return move;
-}
 
-function minimax(b, depth, isMax) {
-    if (check(ai)) return 10 - depth;
-    if (check(human)) return depth - 10;
-    if (draw()) return 0;
+        /* ===============================
+           UI 初始化與渲染 (Rendering)
+        =============================== */
+        function initBoard() {
+            boardEl.innerHTML = "";
+            for (let i = 0; i < 9; i++) {
+                const cellBtn = document.createElement("button");
+                const row = Math.floor(i / 3) + 1;
+                const col = (i % 3) + 1;
 
-    if (isMax) {
-        let best = -Infinity;
-        for (let i = 0; i < 9; i++) {
-            if (b[i] === "") {
-                b[i] = ai;
-                best = Math.max(best, minimax(b, depth+1, false));
-                b[i] = "";
+                cellBtn.className = "cell";
+                cellBtn.type = "button";
+                cellBtn.dataset.index = i;
+                cellBtn.setAttribute("role", "gridcell");
+                cellBtn.setAttribute("aria-label", `第 ${row} 列第 ${col} 欄，空白`);
+                cellBtn.addEventListener("click", () => handleCellClick(i));
+
+                boardEl.appendChild(cellBtn);
             }
         }
-        return best;
-    } else {
-        let best = Infinity;
-        for (let i = 0; i < 9; i++) {
-            if (b[i] === "") {
-                b[i] = human;
-                best = Math.min(best, minimax(b, depth+1, true));
-                b[i] = "";
+
+        function render() {
+            const cells = boardEl.children;
+            for (let i = 0; i < 9; i++) {
+                const cellBtn = cells[i];
+                const value = boardState[i];
+                const row = Math.floor(i / 3) + 1;
+                const col = (i % 3) + 1;
+
+                cellBtn.textContent = value;
+                cellBtn.classList.remove("x", "o");
+                if (value) {
+                    cellBtn.classList.add(value.toLowerCase());
+                    cellBtn.disabled = true;
+                    cellBtn.setAttribute("aria-label", `第 ${row} 列第 ${col} 欄，${value}`);
+                } else {
+                    cellBtn.disabled = isGameOver;
+                    cellBtn.setAttribute("aria-label", `第 ${row} 列第 ${col} 欄，空白`);
+                }
             }
         }
-        return best;
-    }
-}
 
-/* ===============================
-    判定
-================================ */
-function check(p) {
-    return wins.some(([a,b,c]) => board[a] === p && board[b] === p && board[c] === p);
-}
-function draw() {
-    return board.every(v => v !== "");
-}
-function end(msg) {
-    gameOver = true;
-    statusEl.textContent = msg;
-}
+        function setBoardBusy(isBusy) {
+            boardEl.setAttribute("aria-busy", isBusy ? "true" : "false");
+        }
 
-/* ===============================
-    重置
-================================ */
-function resetGame() {
-    board.fill("");
-    gameOver = false;
-    aiThinking = false;
-    current = "X";
+        function setStatus(text) {
+            statusEl.textContent = text;
+        }
 
-    boardEl.style.pointerEvents = "auto";
-    statusEl.textContent = "輪到X";
-    render();
-}
+        /* ===============================
+           遊戲流程控制 (Game Flow)
+        =============================== */
+        function handleCellClick(index) {
+            if (isGameOver || boardState[index] !== "" || boardEl.getAttribute("aria-busy") === "true") {
+                return;
+            }
 
-</script>
+            const currentMode = modeSel.value;
+
+            if (currentMode === MODE.PVP) {
+                executeMove(index, currentPlayer);
+                if (checkGameEnd(currentPlayer, `${currentPlayer} 勝利！`)) return;
+
+                currentPlayer = currentPlayer === PLAYER.X ? PLAYER.O : PLAYER.X;
+                setStatus(`輪到 ${currentPlayer}`);
+            } else {
+                // PvE 模式：玩家固定為 X，AI 固定為 O
+                executeMove(index, PLAYER.X);
+                if (checkGameEnd(PLAYER.X, "你贏了！🎉")) return;
+
+                startAiTurn(currentMode);
+            }
+        }
+
+        function executeMove(index, player) {
+            boardState[index] = player;
+            render();
+        }
+
+        function checkGameEnd(player, winMessage) {
+            if (checkWin(boardState, player)) {
+                isGameOver = true;
+                setStatus(winMessage);
+                render();
+                return true;
+            }
+
+            if (checkDraw(boardState)) {
+                isGameOver = true;
+                setStatus("平手！🤝");
+                render();
+                return true;
+            }
+
+            return false;
+        }
+
+        function startAiTurn(mode) {
+            setBoardBusy(true);
+            setStatus("輪到 O (電腦思考中...)");
+
+            // 確保清除先前的計時器避免競態
+            clearTimeout(aiTimerId);
+
+            aiTimerId = setTimeout(() => {
+                const moveIndex = mode === MODE.NORMAL
+                    ? getRandomMove(boardState)
+                    : getBestMove(boardState, PLAYER.O, PLAYER.X);
+
+                if (moveIndex !== -1) {
+                    executeMove(moveIndex, PLAYER.O);
+                }
+
+                setBoardBusy(false);
+
+                if (checkGameEnd(PLAYER.O, "電腦勝利！🤖")) {
+                    return;
+                }
+
+                setStatus("輪到 X");
+            }, 350);
+        }
+
+        function resetGame() {
+            // 清除未完成的非同步 AI 計時器
+            if (aiTimerId !== null) {
+                clearTimeout(aiTimerId);
+                aiTimerId = null;
+            }
+
+            boardState.fill("");
+            currentPlayer = PLAYER.X;
+            isGameOver = false;
+            setBoardBusy(false);
+            setStatus("輪到 X");
+            render();
+        }
+
+        /* ===============================
+           事件監聽與啟動 (Event Listeners)
+        =============================== */
+        resetBtn.addEventListener("click", resetGame);
+        modeSel.addEventListener("change", resetGame);
+
+        initBoard();
+        resetGame();
+    </script>
 </body>
 </html>
